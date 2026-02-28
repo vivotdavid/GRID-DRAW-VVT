@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRID DRAW</title>
+
+<style>
+body{
+    margin:0;
+    background:#0f140f;
+    color:#9fbf00;
+    font-family:Arial, sans-serif;
+}
+header{
+    background:#0a0d0a;
+    padding:20px;
+    text-align:center;
+    border-bottom:2px solid #556b2f;
+}
+h1{
+    margin:0;
+    letter-spacing:4px;
+}
+.mildot-logo{
+    display:flex;
+    justify-content:center;
+    margin-top:15px;
+}
+.mildot-logo svg{
+    width:130px;
+    height:130px;
+}
+.container{
+    padding:20px;
+}
+.controls{
+    background:#161b16;
+    padding:15px;
+    border:1px solid #556b2f;
+    margin-bottom:15px;
+}
+.row{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+}
+button,input{
+    background:#1f251f;
+    color:#9fbf00;
+    border:1px solid #556b2f;
+    padding:6px;
+}
+canvas{
+    display:block;
+    margin:auto;
+    max-width:90vw;
+    height:auto;
+    border:2px solid #556b2f;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>GRID DRAW</h1>
+
+<div class="mildot-logo">
+<svg viewBox="0 0 200 200">
+
+<circle cx="100" cy="100" r="80" stroke="#9fbf00" stroke-width="3" fill="none"/>
+<line x1="20" y1="100" x2="180" y2="100" stroke="#9fbf00" stroke-width="2"/>
+<line x1="100" y1="20" x2="100" y2="180" stroke="#9fbf00" stroke-width="2"/>
+
+<circle cx="60" cy="100" r="3" fill="#9fbf00"/>
+<circle cx="140" cy="100" r="3" fill="#9fbf00"/>
+<circle cx="100" cy="60" r="3" fill="#9fbf00"/>
+<circle cx="100" cy="140" r="3" fill="#9fbf00"/>
+
+<circle cx="100" cy="100" r="4" fill="#9fbf00"/>
+</svg>
+</div>
+</header>
+
+<div class="container">
+
+<div class="controls">
+
+<div class="row">
+<input type="file" id="upload" accept="image/*">
+</div>
+
+<div class="row">
+<label>Lignes</label>
+<input type="number" id="rows" value="5" min="1">
+<label>Colonnes</label>
+<input type="number" id="cols" value="5" min="1">
+</div>
+
+<div class="row">
+<label>Couleur lignes</label>
+<input type="color" id="lineColor" value="#00ff00">
+<label>Épaisseur</label>
+<input type="number" id="lineWidth" value="2" min="1">
+</div>
+
+<div class="row">
+<label>Couleur texte</label>
+<input type="color" id="textColor" value="#00ff00">
+<label>Taille texte</label>
+<input type="number" id="textSize" value="40" min="10">
+</div>
+
+<div class="row">
+<label>Lettre départ</label>
+<input type="text" id="startLetter" value="A" maxlength="1">
+</div>
+
+<div class="row">
+<button id="drawBtn">Dessiner</button>
+<button id="downloadBtn">Télécharger PNG</button>
+</div>
+
+</div>
+
+<canvas id="canvas"></canvas>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const img = new Image();
+
+const upload = document.getElementById("upload");
+const rowsInput = document.getElementById("rows");
+const colsInput = document.getElementById("cols");
+const lineColorInput = document.getElementById("lineColor");
+const lineWidthInput = document.getElementById("lineWidth");
+const startLetterInput = document.getElementById("startLetter");
+const textSizeInput = document.getElementById("textSize");
+const textColorInput = document.getElementById("textColor");
+
+let imageLoaded = false;
+
+/* Chargement image */
+upload.addEventListener("change", function(e){
+    const reader = new FileReader();
+    reader.onload = function(event){
+        img.onload = function(){
+            imageLoaded = true;
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img,0,0);
+        }
+        img.src = event.target.result;
+    }
+    reader.readAsDataURL(e.target.files[0]);
+});
+
+/* Dessiner */
+document.getElementById("drawBtn").addEventListener("click", function(){
+
+    if(!imageLoaded){
+        alert("Charge une image.");
+        return;
+    }
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0);
+
+    const rows = parseInt(rowsInput.value);
+    const cols = parseInt(colsInput.value);
+    const color = lineColorInput.value;
+    const width = parseInt(lineWidthInput.value);
+    const start = startLetterInput.value.toUpperCase();
+    const textSize = parseInt(textSizeInput.value);
+    const textColor = textColorInput.value;
+
+    const cellW = img.width / cols;
+    const cellH = img.height / rows;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,img.width,img.height);
+    ctx.clip();
+
+    /* Case 1 divisée */
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle="yellow";
+    ctx.fillRect(0,0,cellW/2,cellH/2);
+    ctx.fillStyle="blue";
+    ctx.fillRect(cellW/2,0,cellW/2,cellH/2);
+    ctx.fillStyle="red";
+    ctx.fillRect(0,cellH/2,cellW/2,cellH/2);
+    ctx.fillStyle="green";
+    ctx.fillRect(cellW/2,cellH/2,cellW/2,cellH/2);
+    ctx.globalAlpha = 1;
+
+    /* Grille */
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+
+    for(let i=0;i<=cols;i++){
+        ctx.beginPath();
+        ctx.moveTo(i*cellW,0);
+        ctx.lineTo(i*cellW,img.height);
+        ctx.stroke();
+    }
+
+    for(let j=0;j<=rows;j++){
+        ctx.beginPath();
+        ctx.moveTo(0,j*cellH);
+        ctx.lineTo(img.width,j*cellH);
+        ctx.stroke();
+    }
+
+    /* Numérotation centrée */
+    ctx.font = textSize+"px Arial";
+    ctx.fillStyle = textColor;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for(let r=0;r<rows;r++){
+        for(let c=0;c<cols;c++){
+            const letter = String.fromCharCode(start.charCodeAt(0)+r);
+            const number = c+1;
+            ctx.fillText(letter+number,
+                c*cellW + cellW/2,
+                r*cellH + cellH/2);
+        }
+    }
+
+    ctx.restore();
+});
+
+/* Télécharger */
+document.getElementById("downloadBtn").addEventListener("click", function(){
+
+    if(!imageLoaded){
+        alert("Aucune image.");
+        return;
+    }
+
+    canvas.toBlob(function(blob){
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "grid_draw.png";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+    }, "image/png");
+
+});
+</script>
+
+</body>
+</html>
